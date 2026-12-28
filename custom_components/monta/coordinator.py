@@ -394,6 +394,26 @@ class MontaChargePointCoordinator(MontaCoordinator[dict[int, ChargePoint]]):
         self._unconfirmed_stops.discard(charge_point_id)
         return charge
 
+    async def async_get_charge_history(
+        self,
+        charge_point_id: int,
+        from_date: datetime | None,
+        to_date: datetime | None,
+        page: int,
+        per_page: int,
+    ) -> list[Charge]:
+        """Fetch one page of a charge point's charges, newest first."""
+        return await self._async_call_action(
+            partial(
+                self.client.async_get_charges,
+                charge_point_id,
+                from_date=from_date,
+                to_date=to_date,
+                page=page,
+                per_page=per_page,
+            ),
+        )
+
     async def async_stop_charge(self, charge_point_id: int) -> Charge:
         """Stop the charge the charge point has open."""
         self.charge_point_state(charge_point_id)

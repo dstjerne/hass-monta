@@ -13,13 +13,16 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 import probatio as vol
+from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 
 if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant, ServiceCall
+    from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
 
     from .coordinator import MontaChargePointCoordinator
 
@@ -27,12 +30,24 @@ _LOGGER = logging.getLogger(__name__)
 
 SERVICE_START_CHARGING = "start_charging"
 SERVICE_STOP_CHARGING = "stop_charging"
+SERVICE_GET_CHARGE_HISTORY = "get_charge_history"
 
 # The UI picker hands over a Home Assistant device id, while automations pass
 # the numeric Monta charge point id. Both are accepted and normalised by
 # _resolve_charge_point_id.
 has_id_schema = vol.Schema(
     {vol.Required("charge_point_id"): vol.Any(vol.Coerce(int), str)},
+)
+
+charge_history_schema = has_id_schema.extend(
+    {
+        vol.Optional("from_date"): cv.datetime,
+        vol.Optional("to_date"): cv.datetime,
+        vol.Optional("limit", default=20): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=100),
+        ),
+        vol.Optional("page", default=0): vol.All(vol.Coerce(int), vol.Range(min=0)),
+    },
 )
 
 
@@ -108,10 +123,52 @@ async def _service_handle_stop_charging(service_call: ServiceCall) -> None:
     )
 
 
+async def _service_handle_get_charge_history(
+    service_call: ServiceCall,
+) -> ServiceResponse:
+    """Return a charge point's charges as the service response."""
+    data = service_call.data
+    charge_point_id = _resolve_charge_point_id(
+        service_call.hass, data["charge_point_id"],
+    )
+    # A date without a time zone is meant in Home Assistant's zone, which
+    # need not be the one the host runs in.
+    from_date, to_date = (
+        dt_util.as_local(data[key]) if key in data else None
+        for key in ("from_date", "to_date")
+    )
+
+    coordinator = _resolve_coordinator(service_call.hass, charge_point_id)
+    charges = await coordinator.async_get_charge_history(
+        charge_point_id,
+        from_date=from_date,
+        to_date=to_date,
+        page=data["page"],
+        per_page=data["limit"],
+    )
+    return {"charges": [charge.to_dict() for charge in charges]}
+
+
 # LIST OF SERVICES
-SERVICES: list[tuple[str, vol.Schema, Any]] = [
-    (SERVICE_START_CHARGING, has_id_schema, _service_handle_start_charging),
-    (SERVICE_STOP_CHARGING, has_id_schema, _service_handle_stop_charging),
+SERVICES: list[tuple[str, vol.Schema, Any, SupportsResponse]] = [
+    (
+        SERVICE_START_CHARGING,
+        has_id_schema,
+        _service_handle_start_charging,
+        SupportsResponse.NONE,
+    ),
+    (
+        SERVICE_STOP_CHARGING,
+        has_id_schema,
+        _service_handle_stop_charging,
+        SupportsResponse.NONE,
+    ),
+    (
+        SERVICE_GET_CHARGE_HISTORY,
+        charge_history_schema,
+        _service_handle_get_charge_history,
+        SupportsResponse.ONLY,
+    ),
 ]
 
 
@@ -121,12 +178,18 @@ def async_setup_services(hass: HomeAssistant) -> None:
         return
 
     _LOGGER.debug("Set up services")
-    for name, schema, handler in SERVICES:
-        hass.services.async_register(DOMAIN, name, handler, schema=schema)
+    for name, schema, handler, supports_response in SERVICES:
+        hass.services.async_register(
+            DOMAIN,
+            name,
+            handler,
+            schema=schema,
+            supports_response=supports_response,
+        )
 
 
 def async_unload_services(hass: HomeAssistant) -> None:
     """Remove the Monta services, once the last config entry is unloaded."""
     _LOGGER.debug("Remove services")
-    for name, _schema, _handler in SERVICES:
+    for name, *_ in SERVICES:
         hass.services.async_remove(DOMAIN, name)

@@ -76,6 +76,32 @@
         }
       }
     },
+    "get_charge_history": {
+      "description": "Hent en laders ladninger, nyeste først.",
+      "name": "Hent ladehistorik",
+      "fields": {
+        "charge_point_id": {
+          "name": "Lader",
+          "description": "Laderen. Vælg en fra listen, eller angiv det numeriske Monta-ladepunkt-ID."
+        },
+        "from_date": {
+          "name": "Fra",
+          "description": "Kun ladninger fra denne dato og tid."
+        },
+        "to_date": {
+          "name": "Til",
+          "description": "Kun ladninger indtil denne dato og tid."
+        },
+        "limit": {
+          "name": "Antal",
+          "description": "Antal ladninger pr. side."
+        },
+        "page": {
+          "name": "Side",
+          "description": "Siden, der skal hentes. Side 0 har de nyeste ladninger."
+        }
+      }
+    },
     "stop_charging": {
       "description": "Stop opladning på valgt lader.",
       "name": "Stop opladning",

@@ -76,6 +76,32 @@
         }
       }
     },
+    "get_charge_history": {
+      "description": "Obter os carregamentos de um carregador, do mais recente para o mais antigo.",
+      "name": "Obter histórico de carregamentos",
+      "fields": {
+        "charge_point_id": {
+          "name": "Carregador",
+          "description": "O carregador. Escolha um da lista ou indique o ID numérico do ponto de carregamento da Monta."
+        },
+        "from_date": {
+          "name": "De",
+          "description": "Apenas carregamentos a partir desta data e hora."
+        },
+        "to_date": {
+          "name": "Até",
+          "description": "Apenas carregamentos até esta data e hora."
+        },
+        "limit": {
+          "name": "Limite",
+          "description": "Número de carregamentos por página."
+        },
+        "page": {
+          "name": "Página",
+          "description": "Página a obter; a página 0 tem os carregamentos mais recentes."
+        }
+      }
+    },
     "stop_charging": {
       "description": "Parar o carregamento no carregador selecionado.",
       "name": "Parar carregamento",
