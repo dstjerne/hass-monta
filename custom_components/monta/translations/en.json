@@ -76,6 +76,32 @@
         }
       }
     },
+    "get_charge_history": {
+      "description": "Return the charges of a charger, newest first.",
+      "name": "Get charge history",
+      "fields": {
+        "charge_point_id": {
+          "name": "Charger",
+          "description": "The charger. Pick one from the list, or pass the numeric Monta charge point ID."
+        },
+        "from_date": {
+          "name": "From",
+          "description": "Only charges from this date and time."
+        },
+        "to_date": {
+          "name": "To",
+          "description": "Only charges until this date and time."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Number of charges per page."
+        },
+        "page": {
+          "name": "Page",
+          "description": "Page to fetch, starting at 0 with the newest charges."
+        }
+      }
+    },
     "stop_charging": {
       "description": "Stop charge on selected charger.",
       "name": "Stop charging",

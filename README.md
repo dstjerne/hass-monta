@@ -117,6 +117,7 @@ reserved, starting, charging, stopping, paused, scheduled, stopped, completed
 | -- | -- |
 | `monta.start_charging` | Starts a charge on a charger. |
 | `monta.stop_charging` | Stops the charge in progress on a charger. |
+| `monta.get_charge_history` | Returns a charger's charges, newest first. |
 
 Pick the charger from the list, or pass its numeric Monta charge point ID:
 
@@ -134,6 +135,24 @@ The Start/Stop switch and these actions refuse to start a charge when:
 
 After a start or stop, the switch shows the new state right away. About 15 seconds later the
 charger is fetched again, so the switch shows what Monta actually did.
+
+### Charge history
+
+`monta.get_charge_history` returns response data, so call it with `response_variable`. All fields
+but the charger are optional. `limit` is the page size (default 20, at most 100) and `page` starts
+at 0 with the newest charges.
+
+```yaml
+action: monta.get_charge_history
+data:
+  charge_point_id: 12345
+  from_date: "2026-12-01 00:00:00"
+  limit: 50
+response_variable: history
+```
+
+The result is `history.charges`, a list where each charge has fields such as `startedAt`,
+`stoppedAt`, `consumedKwh`, `cost` and `currency`.
 
 ## Energy dashboard
 
